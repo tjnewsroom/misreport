@@ -6,18 +6,20 @@ import { getLocation } from '../lib/utils';
 // Fetch ALL rows from a table with proper pagination up to 50k
 async function fetchAll(table, query = {}) {
   const PAGE = 1000;
-  let all = [], from = 0;
-  while (all.length < 70000) {
-    let req = sb.from(table).select('*').range(from, from + PAGE - 1);
+  const all = [];
+
+  for (let from = 0; ; from += PAGE) {
+    let req = sb.from(table).select('*');
     if (query.order) req = req.order(query.order, { ascending: query.asc ?? true });
+    req = req.order('id', { ascending: true })      // unique tie-breaker
+             .range(from, from + PAGE - 1);
+
     const { data, error } = await req;
-    if (error) { console.error(`fetchAll ${table}:`, error.message); break; }
-    if (!data || !data.length) break;
-    all = all.concat(data);
-    if (data.length < PAGE) break;
-    from += PAGE;
+    if (error) throw new Error(`fetchAll ${table}: ${error.message}`);
+
+    all.push(...data);
+    if (data.length < PAGE) break;                  // last page
   }
-  console.log(`📦 ${table}: fetched ${all.length} rows`);
   return all;
 }
 

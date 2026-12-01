@@ -7,7 +7,7 @@ import { getLocation } from '../lib/utils';
 async function fetchAll(table, query = {}) {
   const PAGE = 1000;
   let all = [], from = 0;
-  while (all.length < 50000) {
+  while (all.length < 70000) {
     let req = sb.from(table).select('*').range(from, from + PAGE - 1);
     if (query.order) req = req.order(query.order, { ascending: query.asc ?? true });
     const { data, error } = await req;
